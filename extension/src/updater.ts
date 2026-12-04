@@ -36,15 +36,19 @@ async function githubSession(mode: 'silent' | 'prompt' | 'choose'): Promise<Sess
   }
 }
 
-// The repository is private: GitHub answers 404 when the signed-in account cannot see it, which is the cue to ask which account to use.
+// The repository is public, so the anonymous call is tried first; a private one answers 404/401/403, which is the cue to use (or ask for) a GitHub login.
 async function latest(allowPrompt: boolean, chooseAccount = false): Promise<Release> {
-  let session = await githubSession(chooseAccount ? 'choose' : 'silent');
+  let session: Session = chooseAccount ? await githubSession('choose') : {};
   const call = (t?: string) => fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
     headers: { Accept: 'application/vnd.github+json', ...(t ? { Authorization: `Bearer ${t}` } : {}) },
     signal: AbortSignal.timeout(15000),
   });
   const denied = (r: Response) => [401, 403, 404].includes(r.status);
   let response = await call(session.token);
+  if (denied(response) && !session.token) {
+    session = await githubSession('silent');
+    if (session.token) { response = await call(session.token); }
+  }
   if (denied(response) && allowPrompt) {
     // no account yet: sign in; an account without access: let the user pick another one
     session = await githubSession(session.token ? 'choose' : 'prompt');

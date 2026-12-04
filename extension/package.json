@@ -63,7 +63,7 @@
           ],
           "default": "prompt",
           "scope": "application",
-          "markdownDescription": "How 100xResearcher keeps itself up to date. It reads the releases of `rioryugen/100xResearcher` (VS Code asks you to sign in to GitHub because the repository is private)."
+          "markdownDescription": "How 100xResearcher keeps itself up to date. It reads the releases of `rioryugen/100xResearcher`; no login is needed while the repository is public."
         }
       }
     }

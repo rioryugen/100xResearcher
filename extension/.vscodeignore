@@ -3,4 +3,5 @@ tsconfig.json
 node_modules/**
 **/*.map
 server/__pycache__/**
+server/test_throttle.py
 server/.venv/**

@@ -7,7 +7,8 @@ Research-paper MCP gateway for VS Code chat and any MCP client: **arXiv**, **Ope
 ```
 server/server.py      FastMCP gateway: mounts the upstream MCP servers listed in servers.json, plus Hugging Face papers tools
 server/servers.json   upstream servers and exact versions (generated, do not edit by hand)
-server/check.py       smoke test: uv run check.py [--lenient]
+server/check.py       live smoke test: uv run check.py [--lenient]
+server/test_throttle.py  offline test of the cache and throttle/retry wiring: uv run test_throttle.py
 extension/            VS Code extension: registers the gateway as an MCP server, bundles server/, checks the releases of this repo for updates
 ```
 

@@ -78,12 +78,13 @@ class Throttle(Middleware):
             await asyncio.sleep(sleep)  # outside the lock so other upstreams' calls aren't blocked
 
 
-# cache outermost so hits never touch the network; results survive restarts
-mcp.add_middleware(ResponseCachingMiddleware(
-    cache_storage=FileTreeStore(data_directory=CACHE_DIR),
-    call_tool_settings={"ttl": 24 * 3600},
-))
-mcp.add_middleware(Throttle())
+def install_middleware(app, store):
+    # cache outermost so hits never touch the network; results survive restarts with a persistent store
+    app.add_middleware(ResponseCachingMiddleware(cache_storage=store, call_tool_settings={"ttl": 24 * 3600}))
+    app.add_middleware(Throttle())
+
+
+install_middleware(mcp, FileTreeStore(data_directory=CACHE_DIR))
 for s in SERVERS:
     # legacy: upstreams predate the new handshake; "namespace": "" keeps tool names that already carry the server's prefix
     mcp.mount(create_proxy({"mcpServers": {s["name"]: launch(s)}}, mode="legacy"), namespace=s.get("namespace", s["name"]) or None)

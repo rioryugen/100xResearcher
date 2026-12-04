@@ -1,0 +1,105 @@
+import * as vscode from 'vscode';
+import { promises as fs } from 'node:fs';
+import * as path from 'node:path';
+
+const REPO = 'rioryugen/100xResearcher';
+const FILE_PATTERN = /^[A-Za-z0-9._-]+\.vsix$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const STATE_KEY = 'researcher100x.lastUpdateCheck';
+
+interface Release {
+  version: string;
+  file: string;
+  download: () => Promise<Buffer>;
+}
+
+export function compareVersions(a: string, b: string): number {
+  const pa = a.replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = b.replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) { return d; }
+  }
+  return 0;
+}
+
+async function githubToken(prompt: boolean): Promise<string | undefined> {
+  try {
+    const session = await vscode.authentication.getSession('github', ['repo'], prompt ? { createIfNone: true } : { silent: true });
+    return session?.accessToken;
+  } catch {
+    return undefined; // the user closed the sign-in
+  }
+}
+
+// The repository is private, so the API answers 404 without a token: that is the cue to ask for the VS Code GitHub login.
+async function latest(allowPrompt: boolean): Promise<Release> {
+  let token = await githubToken(false);
+  const call = (t?: string) => fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+    headers: { Accept: 'application/vnd.github+json', ...(t ? { Authorization: `Bearer ${t}` } : {}) },
+    signal: AbortSignal.timeout(15000),
+  });
+  let response = await call(token);
+  if ([401, 403, 404].includes(response.status) && !token && allowPrompt) {
+    token = await githubToken(true);
+    if (token) { response = await call(token); }
+  }
+  if (!response.ok) { throw new Error(`GitHub releases answered ${response.status}`); }
+  const release: any = await response.json();
+  const asset = (release.assets ?? []).find((a: any) => FILE_PATTERN.test(a.name));
+  if (!asset) { throw new Error(`release ${release.tag_name} has no .vsix asset`); }
+  const auth: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+  return {
+    version: String(release.tag_name).replace(/^v/, ''),
+    file: asset.name,
+    download: async () => {
+      const r = await fetch(asset.url, { headers: { Accept: 'application/octet-stream', ...auth }, signal: AbortSignal.timeout(120000) });
+      if (!r.ok) { throw new Error(`download answered ${r.status}`); }
+      return Buffer.from(await r.arrayBuffer());
+    },
+  };
+}
+
+export class Updater {
+  constructor(private readonly context: vscode.ExtensionContext) {}
+
+  private installed(): string {
+    return this.context.extension.packageJSON.version;
+  }
+
+  private mode(): string {
+    return vscode.workspace.getConfiguration('researcher100x').get<string>('autoUpdate', 'prompt');
+  }
+
+  async maybeCheck(): Promise<void> {
+    const last = this.context.globalState.get<number>(STATE_KEY, 0);
+    if (this.mode() === 'off' || Date.now() - last < DAY_MS) { return; }
+    await this.context.globalState.update(STATE_KEY, Date.now());
+    await this.check(false).catch(() => undefined);
+  }
+
+  async check(manual: boolean): Promise<void> {
+    let release: Release;
+    try {
+      release = await latest(manual);
+    } catch (error) {
+      if (manual) { void vscode.window.showWarningMessage(`100xResearcher: could not check for updates. ${(error as Error).message}`); }
+      return;
+    }
+    if (compareVersions(release.version, this.installed()) <= 0) {
+      if (manual) { void vscode.window.showInformationMessage(`100xResearcher ${this.installed()} is up to date.`); }
+      return;
+    }
+    if (this.mode() === 'prompt' || manual) {
+      const choice = await vscode.window.showInformationMessage(`100xResearcher ${release.version} is available.`, 'Install', 'Later');
+      if (choice !== 'Install') { return; }
+    }
+    const folder = this.context.globalStorageUri.fsPath;
+    await fs.mkdir(folder, { recursive: true });
+    const file = path.join(folder, release.file);
+    await fs.writeFile(file, await release.download());
+    await vscode.commands.executeCommand('workbench.extensions.installExtension', vscode.Uri.file(file));
+    const choice = await vscode.window.showInformationMessage(`100xResearcher was updated to ${release.version}. Reload the window to start using it.`, 'Reload Window');
+    if (choice === 'Reload Window') { await vscode.commands.executeCommand('workbench.action.reloadWindow'); }
+  }
+}

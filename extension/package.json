@@ -1,0 +1,59 @@
+{
+  "name": "researcher100x",
+  "displayName": "100xResearcher",
+  "description": "Research-paper MCP gateway for chat: arXiv, OpenAlex, Semantic Scholar and Hugging Face papers, cached and rate-limit friendly. Updates itself from the 100xResearcher releases.",
+  "version": "0.1.0",
+  "publisher": "rioryugen",
+  "private": true,
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rioryugen/100xResearcher.git"
+  },
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "categories": [
+    "AI",
+    "Chat"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "mcpServerDefinitionProviders": [
+      { "id": "researcher100x.papers", "label": "100xResearcher" }
+    ],
+    "commands": [
+      { "command": "researcher100x.checkForUpdates", "title": "Check for Updates", "category": "100xResearcher" }
+    ],
+    "configuration": {
+      "title": "100xResearcher",
+      "properties": {
+        "researcher100x.autoUpdate": {
+          "type": "string",
+          "enum": ["prompt", "auto", "off"],
+          "enumDescriptions": [
+            "Check once a day and ask before installing a new version.",
+            "Check once a day and install a new version without asking; only the reload is offered.",
+            "Do not check."
+          ],
+          "default": "prompt",
+          "scope": "application",
+          "markdownDescription": "How 100xResearcher keeps itself up to date. It reads the releases of `rioryugen/100xResearcher` (VS Code asks you to sign in to GitHub because the repository is private)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "package": "node -e \"require('fs').cpSync('../server','server',{recursive:true})\" && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.101.0",
+    "@vscode/vsce": "^3.2.0",
+    "typescript": "^5.7.0"
+  }
+}

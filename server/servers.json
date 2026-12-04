@@ -1,0 +1,49 @@
+{
+  "servers": [
+    {
+      "name": "arxiv",
+      "gap": 3,
+      "probe": {
+        "tool": "arxiv_search_papers",
+        "args": {
+          "query": "attention is all you need",
+          "max_results": 1
+        }
+      },
+      "runner": "uvx",
+      "package": "arxiv-mcp-server",
+      "version": "0.8.2"
+    },
+    {
+      "name": "s2",
+      "gap": 1.1,
+      "probe": {
+        "tool": "s2_semantic_scholar_match_paper",
+        "args": {
+          "params": {
+            "query": "Attention Is All You Need"
+          }
+        }
+      },
+      "runner": "uvx",
+      "package": "s2-mcp-server",
+      "version": "1.7.15"
+    },
+    {
+      "name": "openalex",
+      "namespace": "",
+      "gap": 0.2,
+      "probe": {
+        "tool": "openalex_search_entities",
+        "args": {
+          "entity_type": "works",
+          "search": "image signal processor",
+          "limit": 1
+        }
+      },
+      "runner": "npx",
+      "package": "@cyanheads/openalex-mcp-server",
+      "version": "0.11.2"
+    }
+  ]
+}

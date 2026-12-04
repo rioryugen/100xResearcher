@@ -18,6 +18,7 @@
     "Chat"
   ],
   "main": "./out/extension.js",
+  "icon": "icon.png",
   "activationEvents": [
     "onStartupFinished"
   ],
@@ -29,6 +30,11 @@
       }
     ],
     "commands": [
+      {
+        "command": "researcher100x.menu",
+        "title": "Show Menu (version, updates, gateway)",
+        "category": "100xResearcher"
+      },
       {
         "command": "researcher100x.checkForUpdates",
         "title": "Check for Updates",

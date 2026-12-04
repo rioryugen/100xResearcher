@@ -61,7 +61,17 @@ async function latest(allowPrompt: boolean): Promise<Release> {
 }
 
 export class Updater {
+  private readonly emitter = new vscode.EventEmitter<void>();
+  readonly onDidChange = this.emitter.event;
+  /** Version of a newer release found by the last check, if any. */
+  available?: string;
+
   constructor(private readonly context: vscode.ExtensionContext) {}
+
+  lastChecked(): string {
+    const last = this.context.globalState.get<number>(STATE_KEY, 0);
+    return last ? `last checked ${new Date(last).toLocaleString()}` : 'never checked';
+  }
 
   private installed(): string {
     return this.context.extension.packageJSON.version;
@@ -74,7 +84,6 @@ export class Updater {
   async maybeCheck(): Promise<void> {
     const last = this.context.globalState.get<number>(STATE_KEY, 0);
     if (this.mode() === 'off' || Date.now() - last < DAY_MS) { return; }
-    await this.context.globalState.update(STATE_KEY, Date.now());
     await this.check(false).catch(() => undefined);
   }
 
@@ -86,7 +95,11 @@ export class Updater {
       if (manual) { void vscode.window.showWarningMessage(`100xResearcher: could not check for updates. ${(error as Error).message}`); }
       return;
     }
-    if (compareVersions(release.version, this.installed()) <= 0) {
+    await this.context.globalState.update(STATE_KEY, Date.now());
+    const newer = compareVersions(release.version, this.installed()) > 0;
+    this.available = newer ? release.version : undefined;
+    this.emitter.fire();
+    if (!newer) {
       if (manual) { void vscode.window.showInformationMessage(`100xResearcher ${this.installed()} is up to date.`); }
       return;
     }

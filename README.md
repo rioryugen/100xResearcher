@@ -16,6 +16,7 @@ extension/            VS Code extension: registers the gateway as an MCP server,
 
 - **VS Code:** install the `.vsix` from the latest release (*Extensions → … → Install from VSIX*). The gateway shows up as the MCP server `100xResearcher`. Needs `uv` and Node 24+ (`npx`) on PATH.
 - **Any MCP client:** `uv run --script server/server.py` (stdio) or `uv run --script server/server.py http` (`127.0.0.1:8765/mcp`).
+- **Status bar:** the `100x` item (right side) shows the version; click it for the menu: check or install updates, MCP servers, auto-update mode, clear the result cache, releases. It turns yellow with a download icon when a newer release exists.
 - **Updates:** *100xResearcher: Check for Updates*, or automatic once a day (`researcher100x.autoUpdate`: prompt, auto, off).
 
 ## Tools

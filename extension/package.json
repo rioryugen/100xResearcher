@@ -23,17 +23,28 @@
   ],
   "contributes": {
     "mcpServerDefinitionProviders": [
-      { "id": "researcher100x.papers", "label": "100xResearcher" }
+      {
+        "id": "researcher100x.papers",
+        "label": "100xResearcher"
+      }
     ],
     "commands": [
-      { "command": "researcher100x.checkForUpdates", "title": "Check for Updates", "category": "100xResearcher" }
+      {
+        "command": "researcher100x.checkForUpdates",
+        "title": "Check for Updates",
+        "category": "100xResearcher"
+      }
     ],
     "configuration": {
       "title": "100xResearcher",
       "properties": {
         "researcher100x.autoUpdate": {
           "type": "string",
-          "enum": ["prompt", "auto", "off"],
+          "enum": [
+            "prompt",
+            "auto",
+            "off"
+          ],
           "enumDescriptions": [
             "Check once a day and ask before installing a new version.",
             "Check once a day and install a new version without asking; only the reload is offered.",

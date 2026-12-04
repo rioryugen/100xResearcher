@@ -23,28 +23,38 @@ export function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-async function githubToken(prompt: boolean): Promise<string | undefined> {
+interface Session { token?: string; account?: string; }
+
+async function githubSession(mode: 'silent' | 'prompt' | 'choose'): Promise<Session> {
+  const options: vscode.AuthenticationGetSessionOptions = mode === 'silent' ? { silent: true }
+    : mode === 'prompt' ? { createIfNone: true } : { createIfNone: true, clearSessionPreference: true };
   try {
-    const session = await vscode.authentication.getSession('github', ['repo'], prompt ? { createIfNone: true } : { silent: true });
-    return session?.accessToken;
+    const session = await vscode.authentication.getSession('github', ['repo'], options);
+    return { token: session?.accessToken, account: session?.account.label };
   } catch {
-    return undefined; // the user closed the sign-in
+    return {}; // the user closed the sign-in
   }
 }
 
-// The repository is private, so the API answers 404 without a token: that is the cue to ask for the VS Code GitHub login.
-async function latest(allowPrompt: boolean): Promise<Release> {
-  let token = await githubToken(false);
+// The repository is private: GitHub answers 404 when the signed-in account cannot see it, which is the cue to ask which account to use.
+async function latest(allowPrompt: boolean, chooseAccount = false): Promise<Release> {
+  let session = await githubSession(chooseAccount ? 'choose' : 'silent');
   const call = (t?: string) => fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
     headers: { Accept: 'application/vnd.github+json', ...(t ? { Authorization: `Bearer ${t}` } : {}) },
     signal: AbortSignal.timeout(15000),
   });
-  let response = await call(token);
-  if ([401, 403, 404].includes(response.status) && !token && allowPrompt) {
-    token = await githubToken(true);
-    if (token) { response = await call(token); }
+  const denied = (r: Response) => [401, 403, 404].includes(r.status);
+  let response = await call(session.token);
+  if (denied(response) && allowPrompt) {
+    // no account yet: sign in; an account without access: let the user pick another one
+    session = await githubSession(session.token ? 'choose' : 'prompt');
+    if (session.token) { response = await call(session.token); }
   }
-  if (!response.ok) { throw new Error(`GitHub releases answered ${response.status}`); }
+  if (!response.ok) {
+    const who = session.account ? ` for GitHub account "${session.account}", which needs access to ${REPO}` : ' (not signed in to GitHub)';
+    throw new Error(`GitHub releases answered ${response.status}${denied(response) ? who : ''}`);
+  }
+  const token = session.token;
   const release: any = await response.json();
   const asset = (release.assets ?? []).find((a: any) => FILE_PATTERN.test(a.name));
   if (!asset) { throw new Error(`release ${release.tag_name} has no .vsix asset`); }
@@ -87,10 +97,10 @@ export class Updater {
     await this.check(false).catch(() => undefined);
   }
 
-  async check(manual: boolean): Promise<void> {
+  async check(manual: boolean, chooseAccount = false): Promise<void> {
     let release: Release;
     try {
-      release = await latest(manual);
+      release = await latest(manual, chooseAccount);
     } catch (error) {
       if (manual) { void vscode.window.showWarningMessage(`100xResearcher: could not check for updates. ${(error as Error).message}`); }
       return;

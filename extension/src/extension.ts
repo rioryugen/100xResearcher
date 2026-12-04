@@ -30,6 +30,7 @@ export function activate(context: vscode.ExtensionContext): void {
     const pick = await vscode.window.showQuickPick([
       { label: `$(library) 100xResearcher ${version}`, description: update ? `update ${update} available` : 'up to date', id: 'none' },
       { label: update ? `$(cloud-download) Install ${update}` : '$(sync) Check for updates', description: updater.lastChecked(), id: 'check' },
+      { label: '$(account) Use another GitHub account for updates', id: 'account' },
       { label: '$(server) MCP servers', description: 'start, stop, show output', id: 'servers' },
       { label: '$(gear) Auto-update', description: mode, id: 'mode' },
       { label: '$(trash) Clear result cache', id: 'cache' },
@@ -37,6 +38,7 @@ export function activate(context: vscode.ExtensionContext): void {
     ], { title: '100xResearcher', placeHolder: 'Version, updates, gateway' });
     switch (pick?.id) {
       case 'check': await updater.check(true); break;
+      case 'account': await updater.check(true, true); break;
       case 'servers': await vscode.commands.executeCommand('workbench.mcp.listServer'); break;
       case 'mode': await pickMode(mode); break;
       case 'cache': await clearCache(); break;
@@ -55,6 +57,7 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     vscode.commands.registerCommand('researcher100x.menu', menu),
     vscode.commands.registerCommand('researcher100x.checkForUpdates', () => updater.check(true)),
+    vscode.commands.registerCommand('researcher100x.chooseAccount', () => updater.check(true, true)),
   );
 
   void updater.maybeCheck();

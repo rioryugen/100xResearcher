@@ -31,6 +31,11 @@
     ],
     "commands": [
       {
+        "command": "researcher100x.chooseAccount",
+        "title": "Use Another GitHub Account for Updates",
+        "category": "100xResearcher"
+      },
+      {
         "command": "researcher100x.menu",
         "title": "Show Menu (version, updates, gateway)",
         "category": "100xResearcher"

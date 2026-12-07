@@ -43,7 +43,7 @@
       },
       "runner": "npx",
       "package": "@cyanheads/openalex-mcp-server",
-      "version": "0.11.2"
+      "version": "0.11.3"
     }
   ]
 }

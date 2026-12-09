@@ -2,7 +2,7 @@
   "name": "researcher100x",
   "displayName": "100xResearcher",
   "description": "Research-paper MCP gateway for chat: arXiv, OpenAlex, Semantic Scholar and Hugging Face papers, cached and rate-limit friendly. Updates itself from the 100xResearcher releases.",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "publisher": "rioryugen",
   "private": true,
   "license": "UNLICENSED",

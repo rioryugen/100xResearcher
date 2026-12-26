@@ -12,7 +12,7 @@
       },
       "runner": "uvx",
       "package": "arxiv-mcp-server",
-      "version": "0.8.2"
+      "version": "0.8.3"
     },
     {
       "name": "s2",
